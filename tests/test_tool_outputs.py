@@ -14,6 +14,7 @@ import asyncio
 
 import httpx
 import respx
+from _tool_error import expect_tool_error
 
 from swiss_transport_mcp import server
 from swiss_transport_mcp.api_client import CKAN_API_URL, OJP_V2_URL
@@ -69,13 +70,13 @@ async def test_search_stop_not_found_sets_message(monkeypatch):
 
 
 async def test_search_stop_error_path_sets_message(monkeypatch):
-    # No API key → ojp_request raises ValueError → handled in-band via message.
+    # No API key → ojp_request raises ValueError → ToolError (isError), with
+    # the handled text. Until 2026-12 this came back in-band as `message` on a
+    # normal result, and a flag-reading client took it for "zero stops".
     monkeypatch.delenv("TRANSPORT_API_KEY", raising=False)
     monkeypatch.delenv("TRANSPORT_OJP_API_KEY", raising=False)
-    result = await transport_search_stop(SearchStopInput(query="Bern"))
-    assert isinstance(result, StopSearchResult)
-    assert result.count == 0
-    assert result.message  # carries the handled error text
+    message = await expect_tool_error(transport_search_stop(SearchStopInput(query="Bern")))
+    assert "API key" in message
 
 
 @respx.mock

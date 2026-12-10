@@ -21,6 +21,7 @@ from __future__ import annotations
 import httpx
 import pytest
 import respx
+from _tool_error import expect_tool_error
 
 from swiss_transport_mcp import ojp_client, server
 from swiss_transport_mcp.api_client import OJP_V2_URL
@@ -152,12 +153,12 @@ async def test_an_unresolvable_origin_is_reported_as_such(monkeypatch):
     monkeypatch.setenv("TRANSPORT_API_KEY", "k")
     respx.post(OJP_V2_URL).mock(return_value=httpx.Response(200, text=EMPTY))
 
-    result = await server.transport_trip_plan(
-        server.TripPlanInput(origin="Nirgendwo", destination="Bern")
+    message = await expect_tool_error(
+        server.transport_trip_plan(server.TripPlanInput(origin="Nirgendwo", destination="Bern"))
     )
 
-    assert result.message and "Nirgendwo" in result.message
-    assert "No trips found" not in result.message, (
+    assert "Nirgendwo" in message
+    assert "No trips found" not in message, (
         "unaufloesbarer Ort als «keine Verbindung» gemeldet — genau die "
         "Verwechslung, gegen die das hier angeht"
     )
