@@ -24,6 +24,8 @@ Für vehicle_based: bis 3 Tage in die Zukunft.
 
 from datetime import date
 
+from mcp.server.mcpserver.exceptions import ToolError
+
 from .api_infrastructure import APIError, NotFoundError, TransportAPIClient
 
 # EVU-Mapping: Kürzel → Vollname
@@ -98,14 +100,14 @@ async def get_train_formation(
     evu_upper = evu.upper()
     if evu_upper not in EVU_MAP:
         available = ", ".join(f"{k} ({v})" for k, v in EVU_MAP.items())
-        return f"⚠️ Unbekanntes EVU '{evu}'. Verfügbare Eisenbahnunternehmen:\n{available}"
+        raise ToolError(f"⚠️ Unbekanntes EVU '{evu}'. Verfügbare Eisenbahnunternehmen:\n{available}")
 
     # Zugnummer bereinigen
     import re
 
     clean_number = re.sub(r"[^\d]", "", train_number)
     if not clean_number:
-        return (
+        raise ToolError(
             f"⚠️ Ungültige Zugnummer: '{train_number}'. Bitte nur die Nummer angeben (z.B. '2806')."
         )
 
@@ -135,11 +137,11 @@ async def get_train_formation(
             f"- Formationsdaten sind nur für heute verfügbar"
         )
     except APIError as e:
-        return f"⚠️ Formationsdaten konnten nicht abgerufen werden: {e}"
+        raise ToolError(f"⚠️ Formationsdaten konnten nicht abgerufen werden: {e}") from e
 
     if isinstance(data, str):
         # Manchmal kommt Text statt JSON → Fehler
-        return f"⚠️ Unerwartete Antwort vom Formation Service: {data[:200]}"
+        raise ToolError(f"⚠️ Unerwartete Antwort vom Formation Service: {data[:200]}")
 
     return _format_formation(data, train_number, evu_upper, operation_date, detail_level)
 

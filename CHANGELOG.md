@@ -5,6 +5,20 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **Fehler kommen als `isError`.** Fehlende API-Keys (OJP und die vier
+  Erweiterungen), OJP-Fehlerantworten, Transport- und HTTP-Fehler,
+  unaufloesbare Orte, unbekannte EVU und ungueltige Zugnummern werfen jetzt
+  `ToolError`; der Client sieht `isError: true`, der Meldungstext bleibt
+  derselbe. Bisher kamen sie als gewoehnliches Ergebnis zurueck — in `message`
+  oder als Fliesstext —, und unter mcpfs (Werkzeuge als Shell-Skripte) endete
+  `transport_search_stop` ohne Key mit Exit-Code 0 und «0 Haltestellen».
+  Weiterhin Ergebnisse: «keine Haltestelle/Verbindung gefunden», keine
+  Formationsdaten fuer diesen Zug, eine gefundene Route ohne Preisauskunft,
+  der Statusbericht `check_transport_api_status`. `tests/test_is_error.py`
+  prueft beide Seiten ueber einen echten `Client`.
+
 ### Fixed
 
 - **Der Publish-Pfad-Eintrag stand im Tag `v0.5.0` als unveröffentlicht, obwohl

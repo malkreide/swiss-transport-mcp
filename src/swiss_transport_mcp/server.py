@@ -31,6 +31,7 @@ import anyio
 import httpx
 from mcp.server.caching import CacheableMethod, CacheHint
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.applications import Starlette
@@ -471,7 +472,7 @@ async def transport_search_stop(params: SearchStopInput) -> StopSearchResult:
 
         error = ojp_client.parse_error_response(xml_response)
         if error:
-            return StopSearchResult(query=params.query, message=f"OJP Error: {error}")
+            raise ToolError(f"OJP Error: {error}")
 
         locations = ojp_client.parse_location_response(xml_response)
 
@@ -488,8 +489,11 @@ async def transport_search_stop(params: SearchStopInput) -> StopSearchResult:
             hint="Use the 'stop_id' value with transport_departures or transport_trip_plan.",
         )
 
+    except ToolError:
+        raise
+
     except Exception as e:
-        return StopSearchResult(query=params.query, message=api_client.handle_api_error(e))
+        raise ToolError(api_client.handle_api_error(e)) from e
 
 
 # ---------------------------------------------------------------------------
@@ -526,11 +530,7 @@ async def transport_nearby_stops(params: SearchStopByCoordInput) -> NearbyStopsR
 
         error = ojp_client.parse_error_response(xml_response)
         if error:
-            return NearbyStopsResult(
-                latitude=params.latitude,
-                longitude=params.longitude,
-                message=f"OJP Error: {error}",
-            )
+            raise ToolError(f"OJP Error: {error}")
 
         locations = ojp_client.parse_location_response(xml_response)
 
@@ -560,12 +560,11 @@ async def transport_nearby_stops(params: SearchStopByCoordInput) -> NearbyStopsR
             hint="Use 'stop_id' with transport_departures or transport_trip_plan.",
         )
 
+    except ToolError:
+        raise
+
     except Exception as e:
-        return NearbyStopsResult(
-            latitude=params.latitude,
-            longitude=params.longitude,
-            message=api_client.handle_api_error(e),
-        )
+        raise ToolError(api_client.handle_api_error(e)) from e
 
 
 # ---------------------------------------------------------------------------
@@ -679,12 +678,7 @@ async def transport_departures(params: DeparturesInput) -> DeparturesResult:
 
         error = ojp_client.parse_error_response(xml_response)
         if error:
-            return DeparturesResult(
-                stop_id=params.stop_id,
-                stop_name=params.stop_name or params.stop_id,
-                type=params.event_type,
-                message=f"OJP Error: {error}",
-            )
+            raise ToolError(f"OJP Error: {error}")
 
         events = ojp_client.parse_stop_event_response(xml_response)
 
@@ -704,13 +698,11 @@ async def transport_departures(params: DeparturesInput) -> DeparturesResult:
             departures=events,
         )
 
+    except ToolError:
+        raise
+
     except Exception as e:
-        return DeparturesResult(
-            stop_id=params.stop_id,
-            stop_name=params.stop_name or params.stop_id,
-            type=params.event_type,
-            message=api_client.handle_api_error(e),
-        )
+        raise ToolError(api_client.handle_api_error(e)) from e
 
 
 # ---------------------------------------------------------------------------
@@ -758,11 +750,7 @@ async def transport_trip_plan(params: TripPlanInput) -> TripPlanResult:
 
         error = ojp_client.parse_error_response(xml_response)
         if error:
-            return TripPlanResult(
-                origin=params.origin,
-                destination=params.destination,
-                message=f"OJP Error: {error}",
-            )
+            raise ToolError(f"OJP Error: {error}")
 
         trips = ojp_client.parse_trip_response(xml_response)
 
@@ -784,12 +772,11 @@ async def transport_trip_plan(params: TripPlanInput) -> TripPlanResult:
             hint="Each trip contains legs: 'timed' = public transport, 'walk' = walking, 'transfer' = platform change.",
         )
 
+    except ToolError:
+        raise
+
     except Exception as e:
-        return TripPlanResult(
-            origin=params.origin,
-            destination=params.destination,
-            message=api_client.handle_api_error(e),
-        )
+        raise ToolError(api_client.handle_api_error(e)) from e
 
 
 # ---------------------------------------------------------------------------
@@ -850,8 +837,11 @@ async def transport_search_datasets(params: DatasetSearchInput) -> DatasetSearch
             hint="Use 'id' with transport_get_dataset for full details and download links.",
         )
 
+    except ToolError:
+        raise
+
     except Exception as e:
-        return DatasetSearchResult(query=params.query, message=api_client.handle_api_error(e))
+        raise ToolError(api_client.handle_api_error(e)) from e
 
 
 # ---------------------------------------------------------------------------
@@ -910,8 +900,11 @@ async def transport_get_dataset(params: DatasetDetailInput) -> DatasetDetailResu
             resources=resources,
         )
 
+    except ToolError:
+        raise
+
     except Exception as e:
-        return DatasetDetailResult(message=api_client.handle_api_error(e))
+        raise ToolError(api_client.handle_api_error(e)) from e
 
 
 # ===========================================================================
@@ -957,7 +950,7 @@ async def get_transport_disruptions(
     """
     error = _check_api("SIRI-SX Störungsmeldungen", "SIRI_SX_API_KEY")
     if error:
-        return error
+        raise ToolError(error)
 
     client = _get_ext_client()
     return await get_disruptions(
@@ -1015,7 +1008,7 @@ async def get_train_occupancy(
     """
     error = _check_api("Belegungsprognose", "OCCUPANCY_API_KEY")
     if error:
-        return error
+        raise ToolError(error)
 
     client = _get_ext_client()
     op_date = operation_date if operation_date else None
@@ -1088,7 +1081,7 @@ async def get_ticket_price(
     """
     error = _check_api("OJP Fare Preisauskunft", "OJP_FARE_API_KEY")
     if error:
-        return error
+        raise ToolError(error)
 
     client = _get_ext_client()
     dep_time = departure_time if departure_time else None
@@ -1151,7 +1144,7 @@ async def get_train_composition(
     """
     error = _check_api("Train Formation Service", "FORMATION_API_KEY")
     if error:
-        return error
+        raise ToolError(error)
 
     client = _get_ext_client()
     op_date = operation_date if operation_date else None

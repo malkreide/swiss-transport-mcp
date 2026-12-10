@@ -20,6 +20,8 @@ Deshalb parsen wir gezielt und liefern nur relevante Infos ans LLM.
 import xml.etree.ElementTree as ET
 from datetime import datetime
 
+from mcp.server.mcpserver.exceptions import ToolError
+
 from .api_infrastructure import APIError, TransportAPIClient
 
 # SIRI-SX Namespaces – die XML-Struktur nutzt mehrere Namensräume
@@ -53,7 +55,7 @@ async def get_disruptions(
     try:
         xml_text = await client.get("siri_sx")
     except APIError as e:
-        return f"⚠️ Störungsmeldungen konnten nicht abgerufen werden: {e}"
+        raise ToolError(f"⚠️ Störungsmeldungen konnten nicht abgerufen werden: {e}") from e
 
     return _parse_siri_sx(xml_text, filter_text, language, max_results)
 
@@ -82,7 +84,7 @@ def _parse_siri_sx(
     try:
         root = ET.fromstring(xml_text)
     except ET.ParseError:
-        return "⚠️ SIRI-SX Antwort konnte nicht geparst werden (ungültiges XML)."
+        raise ToolError("⚠️ SIRI-SX Antwort konnte nicht geparst werden (ungültiges XML).") from None
 
     # Situationen finden – mit und ohne Namespace
     situations = root.findall(".//siri:PtSituationElement", NS)

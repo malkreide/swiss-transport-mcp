@@ -20,6 +20,8 @@ und cachen sie lokal, um Rate Limits zu schonen.
 
 from datetime import date
 
+from mcp.server.mcpserver.exceptions import ToolError
+
 from .api_client import UpstreamSchemaError
 from .api_infrastructure import APIError, TransportAPIClient
 
@@ -75,9 +77,9 @@ async def get_occupancy_forecast(
     try:
         data = await _fetch_occupancy_data(client, operator_ref, operation_date)
     except APIError as e:
-        return f"⚠️ Auslastungsprognose konnte nicht geladen werden: {e}"
+        raise ToolError(f"⚠️ Auslastungsprognose konnte nicht geladen werden: {e}") from e
     except Exception as e:
-        return f"⚠️ Fehler beim Laden der Auslastungsdaten: {e}"
+        raise ToolError(f"⚠️ Fehler beim Laden der Auslastungsdaten: {e}") from e
 
     if data is None:
         return (

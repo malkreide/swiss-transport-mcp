@@ -22,6 +22,8 @@ Die API liefert den regulären Preis. Rabatte sind nicht immer abgebildet.
 import xml.etree.ElementTree as ET
 from datetime import datetime
 
+from mcp.server.mcpserver.exceptions import ToolError
+
 from .api_infrastructure import APIError, TransportAPIClient
 
 # OJP 2.0 Namespaces
@@ -77,7 +79,7 @@ async def get_fare_info(
             },
         )
     except APIError as e:
-        return f"⚠️ Routenberechnung fehlgeschlagen: {e}"
+        raise ToolError(f"⚠️ Routenberechnung fehlgeschlagen: {e}") from e
 
     # Trips aus der Antwort extrahieren
     trips = _parse_trip_response(trip_response)
@@ -145,7 +147,7 @@ async def get_simple_fare(
             cache_key_params={"type": "direct_fare", "from": origin_ref, "to": destination_ref},
         )
     except APIError as e:
-        return f"⚠️ Preisauskunft nicht verfügbar: {e}"
+        raise ToolError(f"⚠️ Preisauskunft nicht verfügbar: {e}") from e
 
     fares = _parse_fare_response(response)
     if not fares:
